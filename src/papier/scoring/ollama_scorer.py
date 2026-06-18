@@ -4,7 +4,7 @@ import time
 from pydantic import ValidationError
 
 from papier.config import ScorerCfg
-from papier.scoring.base import EVENT_FLAGS, ChunkScore
+from papier.scoring.base import EVENT_FLAGS, ChunkScore, Term
 from papier.scoring.prompts import SYSTEM_PROMPT, build_user_prompt
 from papier.scoring.schema import ChunkScoreLLM
 from papier.sources.base import Article
@@ -48,6 +48,10 @@ class OllamaScorer:
                     geo_risk=float(parsed.geo_risk),
                     flags={f: int(getattr(parsed, f)) for f in EVENT_FLAGS},
                     article_count=len(articles),
+                    terms=tuple(
+                        Term(term=t.term, weight=float(t.weight), term_sentiment=float(t.term_sentiment))
+                        for t in parsed.terms
+                    ),
                 )
             except ValidationError as e:
                 last_err = f"validation: {e}"

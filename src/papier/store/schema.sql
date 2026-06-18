@@ -52,3 +52,22 @@ CREATE TABLE IF NOT EXISTS dropped_articles (
   seen_at      TEXT NOT NULL,
   PRIMARY KEY (source, source_id, symbol, reason)
 );
+
+CREATE TABLE IF NOT EXISTS term (
+  symbol         TEXT NOT NULL,
+  window_start   TEXT NOT NULL,
+  term           TEXT NOT NULL,
+  weight         REAL NOT NULL,
+  term_sentiment REAL NOT NULL,
+  PRIMARY KEY (symbol, window_start, term),
+  FOREIGN KEY (symbol, window_start) REFERENCES sentiment(symbol, window_start) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_term_lookup ON term(term);
+
+CREATE TABLE IF NOT EXISTS term_stats (
+  term         TEXT PRIMARY KEY,
+  window_count INTEGER NOT NULL,
+  mean_weight  REAL    NOT NULL,
+  last_seen    TEXT    NOT NULL
+);

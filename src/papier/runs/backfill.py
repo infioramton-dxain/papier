@@ -78,6 +78,7 @@ def run(cfg: Config, start: datetime, end: datetime) -> None:
                 if status != "ok":
                     errors += 1
                 store.upsert_sentiment(row)
+                store.replace_terms(sym, ws_iso, scoring_fields.get("terms") or [])
                 store.set_checkpoint(
                     src.name, sym,
                     last_scored_window_start=ws_iso,

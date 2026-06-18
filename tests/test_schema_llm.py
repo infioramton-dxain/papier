@@ -15,6 +15,9 @@ VALID = {
     "litigation": 0,
     "analyst_action": 0,
     "commodity_move": 0,
+    "terms": [
+        {"term": "guidance-cut", "weight": 0.8, "term_sentiment": -0.7},
+    ],
 }
 
 

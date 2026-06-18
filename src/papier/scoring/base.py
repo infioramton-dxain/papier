@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from papier.sources.base import Article
@@ -16,12 +16,20 @@ EVENT_FLAGS = (
 
 
 @dataclass(frozen=True)
+class Term:
+    term: str
+    weight: float
+    term_sentiment: float
+
+
+@dataclass(frozen=True)
 class ChunkScore:
     sentiment: float
     materiality: float
     geo_risk: float
     flags: dict[str, int]
     article_count: int
+    terms: tuple[Term, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -30,6 +38,7 @@ class MergedScore:
     materiality: float
     geo_risk: float
     flags: dict[str, int]
+    terms: tuple[Term, ...] = ()
 
 
 @dataclass(frozen=True)

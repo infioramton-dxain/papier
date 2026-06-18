@@ -58,6 +58,22 @@ class SqliteStore:
         params = {c: row.get(c) for c in cols}
         self._conn.execute(sql, params)
 
+    def replace_terms(self, symbol: str, window_start: str, terms: list[dict]) -> None:
+        """Replace all terms for a (symbol, window_start). Safe to call on
+        re-score: drops any prior terms for the window, then inserts the new set.
+        """
+        self._conn.execute(
+            "DELETE FROM term WHERE symbol=? AND window_start=?",
+            (symbol, window_start),
+        )
+        if not terms:
+            return
+        self._conn.executemany(
+            "INSERT INTO term (symbol, window_start, term, weight, term_sentiment) "
+            "VALUES (:symbol, :window_start, :term, :weight, :term_sentiment)",
+            [{"symbol": symbol, "window_start": window_start, **t} for t in terms],
+        )
+
     def get_checkpoint(self, source: str, symbol: str) -> dict | None:
         cur = self._conn.execute(
             "SELECT * FROM checkpoint WHERE source=? AND symbol=?",

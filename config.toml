@@ -30,3 +30,7 @@ source_count_norm = 4
 [estimate]
 sample_windows = 20
 warmup_windows = 2
+
+[terms]
+cap = 20         # soft upper bound; model decides actual count based on content
+min_weight = 0.1 # drop any term with merged weight below this

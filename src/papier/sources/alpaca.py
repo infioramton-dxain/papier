@@ -77,7 +77,11 @@ def _to_article(n, requested_symbol: str) -> Article:
     headline = getattr(n, "headline", "") or ""
     summary = getattr(n, "summary", "") or ""
     url = getattr(n, "url", "") or ""
-    outlet = getattr(n, "source", "") or ""
+    # Alpaca News is largely a Benzinga firehose: n.source is "benzinga" for every
+    # article, so it's useless for diversity. n.author varies meaningfully
+    # ("Benzinga Newsdesk", named reporters, etc.) and is a better proxy for
+    # editorial variety within the window. Fall back to source if author is empty.
+    outlet = (getattr(n, "author", "") or getattr(n, "source", "") or "").strip()
     source_id = str(getattr(n, "id", "") or "")
     created_at = getattr(n, "created_at", None) or getattr(n, "published_at", None)
     published_at = to_utc(created_at)
@@ -89,5 +93,5 @@ def _to_article(n, requested_symbol: str) -> Article:
         headline=headline.strip(),
         summary=summary.strip(),
         url=url,
-        outlet=outlet.strip(),
+        outlet=outlet,
     )

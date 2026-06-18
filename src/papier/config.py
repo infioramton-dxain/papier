@@ -52,6 +52,12 @@ class EstimateCfg:
 
 
 @dataclass(frozen=True)
+class TermsCfg:
+    cap: int
+    min_weight: float
+
+
+@dataclass(frozen=True)
 class Secrets:
     alpaca_api_key: str | None
     alpaca_api_secret: str | None
@@ -65,6 +71,7 @@ class Config:
     windowing: WindowingCfg
     confidence: ConfidenceCfg
     estimate: EstimateCfg
+    terms: TermsCfg
     secrets: Secrets
     root: Path
 
@@ -118,11 +125,16 @@ def load(config_path: str | Path = "config.toml", root: str | Path | None = None
         sample_windows=int(raw["estimate"]["sample_windows"]),
         warmup_windows=int(raw["estimate"]["warmup_windows"]),
     )
+    terms_raw = raw.get("terms", {})
+    terms = TermsCfg(
+        cap=int(terms_raw.get("cap", 20)),
+        min_weight=float(terms_raw.get("min_weight", 0.1)),
+    )
     secrets = Secrets(
         alpaca_api_key=os.getenv("ALPACA_API_KEY") or None,
         alpaca_api_secret=os.getenv("ALPACA_API_SECRET") or None,
     )
-    return Config(paths, sources, scorer, windowing, confidence, estimate, secrets, root_dir)
+    return Config(paths, sources, scorer, windowing, confidence, estimate, terms, secrets, root_dir)
 
 
 def score_source_id(scorer: ScorerCfg) -> str:

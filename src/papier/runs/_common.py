@@ -63,10 +63,15 @@ def score_window(
             "materiality": None,
             "geo_risk": None,
             **{f: 0 for f in EVENT_FLAGS},
+            "terms": [],
         }
         return nulls, "malformed_json"
 
-    merged = merge_chunks(chunk_scores)
+    merged = merge_chunks(
+        chunk_scores,
+        term_cap=cfg.terms.cap,
+        term_min_weight=cfg.terms.min_weight,
+    )
     confidence = derive_confidence(
         article_count=plan.kept_count,
         source_count=plan.source_count,
@@ -80,6 +85,10 @@ def score_window(
             "materiality": merged.materiality,
             "geo_risk": merged.geo_risk,
             **merged.flags,
+            "terms": [
+                {"term": t.term, "weight": t.weight, "term_sentiment": t.term_sentiment}
+                for t in merged.terms
+            ],
         },
         "ok",
     )
@@ -108,6 +117,9 @@ def build_row(
     published_at_max = max((a.published_at for c in plan.chunks for a in c), default=None)
     if published_at_max is None:
         raise ValueError(f"window has no articles after cap: {symbol} {window_start_iso}")
+    # terms come out via scoring_fields but are not a sentiment-table column;
+    # caller writes them via SqliteStore.replace_terms() separately.
+    sentiment_fields = {k: v for k, v in scoring_fields.items() if k != "terms"}
     row = {
         "symbol": symbol,
         "window_start": window_start_iso,
@@ -119,10 +131,11 @@ def build_row(
         "source_count": plan.source_count,
         "truncated": 1 if plan.truncated else 0,
         "status": status,
-        **scoring_fields,
+        **sentiment_fields,
     }
     return row
 
 
 def make_score_source(cfg: Config) -> str:
-    return score_source_id(cfg.scorer)
+    from papier.scoring.prompts import PROMPT_VERSION
+    return f"{score_source_id(cfg.scorer)}:{PROMPT_VERSION}"

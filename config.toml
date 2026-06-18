@@ -1,0 +1,32 @@
+[paths]
+db          = "data/papier.db"
+log         = "data/logs/papier.log"
+symbols_csv = "Claude/symbols.csv"
+
+[sources]
+active                       = ["alpaca"]
+alpaca_rate_limit_per_min    = 200
+
+[scorer]
+backend         = "ollama"
+model           = "llama3.1:8b-instruct-q4_K_M"
+host            = "http://localhost:11434"
+temperature     = 0.0
+timeout_seconds = 90
+malformed_retry = 1
+
+[windowing]
+hour_align            = "utc"
+chunk_size_max        = 20
+chunks_per_window_max = 5
+
+[confidence]
+weight_count      = 0.4
+weight_sources    = 0.3
+weight_agreement  = 0.3
+log_count_norm    = 10
+source_count_norm = 4
+
+[estimate]
+sample_windows = 20
+warmup_windows = 2

@@ -1,0 +1,96 @@
+Build a standalone "sentiment service" — a Python project that turns financial
+news into NUMERIC, TIMESTAMPED signals and stores them in SQLite for a separate
+trading app (QARSA) to read. This service NEVER places trades and NEVER touches
+QARSA's code or database. Output is numbers only — never prose, never free text
+in the stored data.
+
+Before writing any code, propose a plan and file structure and wait for my
+approval. Keep everything in this directory, isolated from other projects.
+
+== Architecture ==
+- NEWS SOURCES (pluggable adapters; add new ones without touching core):
+  * Alpaca News API (official alpaca-py SDK) — used for the historical backfill
+    (reaches back years) AND live. This is the default/required source.
+  * Finnhub company-news (free tier) — used for live corroboration. Optional,
+    enabled via config. Do NOT rely on Finnhub for sentiment scores or for
+    history beyond ~1 year; treat it purely as an article source.
+  * Do NOT use NewsAPI.
+- SCORER (pluggable): a LOCAL model via Ollama is the primary and only scorer in
+  v1. It reads each window's article text and returns STRICT JSON matching the
+  schema below. The Ollama model id and host live in config. No paid/cloud LLM,
+  no Anthropic/OpenAI API calls anywhere.
+- STORAGE: SQLite. Hide all writes behind a thin Store interface so the
+  destination can change later (local SQLite now; synced file or small read API
+  after this moves to another machine) without touching scoring logic.
+
+== What it does ==
+1. Reads a universe of US tickers from a configurable source. Default: a
+   symbols.csv file in this project (I will export ~100 tickers from QARSA into
+   it). Do not connect to QARSA's database.
+2. Pulls news per symbol from the active source(s).
+3. Groups articles per (symbol, 1-hour window). For each populated window, makes
+   ONE Ollama call that reads the headlines + summaries and returns the JSON
+   schema below. One row per symbol per hour. Skip empty windows.
+4. Writes rows to a `sentiment` table in its own SQLite file (papier.db).
+
+== Schema (sentiment table) — all numeric except symbol/timestamps/score_source ==
+- symbol TEXT
+- window_start TEXT (UTC ISO), window_end TEXT (UTC ISO)   [keys with symbol]
+- published_at_max TEXT (UTC ISO) — newest article time in window; the
+  point-in-time "as of" for backtesting
+- scored_at TEXT (UTC ISO) — when computed; AUDIT ONLY, never a model feature
+- score_source TEXT — which scorer produced the row (e.g. "ollama:<model>")
+- article_count INTEGER, source_count INTEGER
+- sentiment REAL (-1.0..1.0), sentiment_confidence REAL (0..1)
+- materiality REAL (0..1), geo_risk REAL (0..1)
+- event flags, each its own INTEGER 0/1 column: contract_award, guidance, mna,
+  regulatory_export, litigation, analyst_action, commodity_move
+Primary key (symbol, window_start). Flags are separate columns, never a text blob.
+
+== Point-in-time discipline (critical) ==
+- A window's time is keyed off article published_at, NEVER ingestion/score time.
+- published_at_max is the only timestamp QARSA should treat as "known by."
+- Use the SAME Ollama model for backfill and ongoing runs; record it in
+  score_source. If the model in config changes, warn loudly that prior rows are
+  no longer comparable and should be re-backfilled.
+- If the model returns malformed JSON: retry once, then write a row with null
+  scores and a flagged status — never write prose, never crash the run.
+
+== Run modes (CLI subcommands) ==
+- estimate  : for a given date range and universe, count articles and windows,
+              and estimate how LONG the backfill will take given local model
+              throughput (run a quick timing sample of N windows through Ollama).
+              Print article count, window count, and an estimated wall-clock time,
+              then EXIT without doing the full scoring. (Local model on old
+              hardware is slow — I need this before committing.)
+- backfill  : score a historical date range (I'll run ~2 years from Alpaca News).
+              Must be RESUMABLE via a checkpoint table — re-running continues
+              where it left off and never double-writes.
+- run-once  : score only new articles since the last checkpoint, then exit
+              (a scheduler will call this hourly).
+- loop      : optional, run-once on an hourly timer for local testing.
+
+== Constraints ==
+- Config-driven: paths, the SQLite file, the symbol source, active news sources,
+  the Ollama model id + host, date ranges, and rate/batch limits all in config.
+- Secrets (Alpaca keys, Finnhub key) come from a .env file, never hardcoded; add
+  .env to .gitignore. (No cloud-LLM keys are needed.)
+- Dedupe articles by source id. Log to a file and a small runs table (start, end,
+  rows written, errors). Keep it portable Python — it will later run as a systemd
+  service on Ubuntu, and the heavy backfill will run on a faster laptop first.
+
+== Out of scope (do NOT build) ==
+- No trading, no Alpaca order calls, no IBKR anything.
+- Do not read, modify, import, or connect to QARSA's code or database.
+- Do not build QARSA's "sentiment agent." Instead, document the exact SQL query
+  QARSA would use to read the latest scores per symbol as of a given timestamp.
+
+== Done means ==
+- `estimate` runs against the real Alpaca News API and prints counts + an
+  estimated backfill time using a real Ollama timing sample.
+- A smoke test scores ~3 symbols over a few days end-to-end through Ollama and
+  writes valid numeric rows to SQLite that I can SELECT and read.
+- A short README explains config, the .env keys, installing/choosing the Ollama
+  model, the four commands, and the read query for QARSA.
+
+Start with the plan and proposed file layout. Don't write code until I approve.

@@ -1,0 +1,39 @@
+# --- secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- private artifacts (Claude scratchpad, design memos, etc.) ---
+Claude/
+
+# --- proprietary inputs/outputs ---
+# symbols.csv is your QARSA-derived universe; treat as private.
+symbols.csv
+# all DB files, anywhere in the tree, are local data.
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# --- python build/runtime ---
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+
+# --- tooling caches ---
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- editor noise ---
+.vscode/
+.idea/
+*.swp
+.DS_Store

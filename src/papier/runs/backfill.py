@@ -50,7 +50,7 @@ def run(cfg: Config, start: datetime, end: datetime) -> None:
             sym_keys = sorted(k for k in buckets if k[0] == sym)
 
             for (this_sym, ws_iso) in sym_keys:
-                if last_done and ws_iso <= last_done:
+                if store.has_scored_row(sym, ws_iso, score_source_str):
                     continue
                 arts = buckets[(this_sym, ws_iso)]
                 plan, dropped_dups = prepare_window(arts, cfg)

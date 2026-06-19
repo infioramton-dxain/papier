@@ -58,6 +58,13 @@ class SqliteStore:
         params = {c: row.get(c) for c in cols}
         self._conn.execute(sql, params)
 
+    def has_scored_row(self, symbol: str, window_start: str, score_source: str) -> bool:
+        cur = self._conn.execute(
+            "SELECT 1 FROM sentiment WHERE symbol=? AND window_start=? AND score_source=? LIMIT 1",
+            (symbol, window_start, score_source),
+        )
+        return cur.fetchone() is not None
+
     def replace_terms(self, symbol: str, window_start: str, terms: list[dict]) -> None:
         """Replace all terms for a (symbol, window_start). Safe to call on
         re-score: drops any prior terms for the window, then inserts the new set.

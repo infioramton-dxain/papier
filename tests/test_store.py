@@ -47,6 +47,22 @@ def test_upsert_overwrites_on_pk(tmp_path):
     s.close()
 
 
+def test_has_scored_row_matches_on_source(tmp_path):
+    s = _make_store(tmp_path)
+    src_a = "ollama:llama3.1:8b-instruct-q4_K_M:p2-terms"
+    src_b = "ollama:llama3.1:8b-instruct-q4_K_M:p3-terms"
+    ws = "2026-06-18T14:00:00Z"
+    assert s.has_scored_row("AAPL", ws, src_a) is False
+    s.upsert_sentiment(_row("AAPL", ws, score_source=src_a))
+    assert s.has_scored_row("AAPL", ws, src_a) is True
+    # different source must not match — re-score on model/prompt change still happens
+    assert s.has_scored_row("AAPL", ws, src_b) is False
+    # different symbol or window must not match
+    assert s.has_scored_row("MSFT", ws, src_a) is False
+    assert s.has_scored_row("AAPL", "2026-06-18T15:00:00Z", src_a) is False
+    s.close()
+
+
 def test_checkpoint_roundtrip(tmp_path):
     s = _make_store(tmp_path)
     assert s.get_checkpoint("alpaca", "AAPL") is None

@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime
+from pathlib import Path
 
 from papier.config import Config
 from papier.pipeline.window import group_by_symbol_window, window_end_iso
@@ -18,8 +19,13 @@ from papier.time_utils import iso, now_utc
 log = logging.getLogger(__name__)
 
 
-def run(cfg: Config, start: datetime, end: datetime) -> None:
-    symbols = load_symbols(cfg.paths.symbols_csv)
+def run(
+    cfg: Config,
+    start: datetime,
+    end: datetime,
+    symbols_path: str | Path | None = None,
+) -> None:
+    symbols = load_symbols(symbols_path or cfg.paths.symbols_csv)
     if not symbols:
         print("No symbols loaded. Aborting.")
         return

@@ -2,6 +2,7 @@ import logging
 import random
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from papier.config import Config
 from papier.pipeline.window import group_by_symbol_window, window_end_iso
@@ -11,8 +12,14 @@ from papier.symbols import load_symbols
 log = logging.getLogger(__name__)
 
 
-def run(cfg: Config, start: datetime, end: datetime, symbol_sample: int | None = None) -> None:
-    symbols = load_symbols(cfg.paths.symbols_csv)
+def run(
+    cfg: Config,
+    start: datetime,
+    end: datetime,
+    symbol_sample: int | None = None,
+    symbols_path: str | Path | None = None,
+) -> None:
+    symbols = load_symbols(symbols_path or cfg.paths.symbols_csv)
     if symbol_sample is not None and symbol_sample < len(symbols):
         rng = random.Random(0)
         symbols_run = rng.sample(symbols, symbol_sample)

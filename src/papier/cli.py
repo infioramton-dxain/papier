@@ -43,24 +43,35 @@ def estimate(
     start: str = typer.Option(..., "--start", help="UTC date or ISO datetime"),
     end: str = typer.Option(..., "--end", help="UTC date or ISO datetime"),
     symbol_sample: int = typer.Option(None, "--symbol-sample", help="Random-sample N symbols"),
+    symbols_file: Path = typer.Option(
+        None, "--symbols-file",
+        help="Override symbols list (CSV with optional 'symbol' header). Defaults to config paths.symbols_csv.",
+    ),
     config: Path = typer.Option(None, "--config", "-c"),
 ):
     """Count articles + windows, time a sample, project backfill wall-clock. No DB writes."""
     cfg = _load(config)
     from papier.runs import estimate as estimate_run
-    estimate_run.run(cfg, _parse_dt(start), _parse_dt(end), symbol_sample=symbol_sample)
+    estimate_run.run(
+        cfg, _parse_dt(start), _parse_dt(end),
+        symbol_sample=symbol_sample, symbols_path=symbols_file,
+    )
 
 
 @app.command("backfill")
 def backfill(
     start: str = typer.Option(..., "--start"),
     end: str = typer.Option(..., "--end"),
+    symbols_file: Path = typer.Option(
+        None, "--symbols-file",
+        help="Override symbols list (CSV with optional 'symbol' header). Defaults to config paths.symbols_csv.",
+    ),
     config: Path = typer.Option(None, "--config", "-c"),
 ):
     """Score a historical date range. Resumable via checkpoint."""
     cfg = _load(config)
     from papier.runs import backfill as backfill_run
-    backfill_run.run(cfg, _parse_dt(start), _parse_dt(end))
+    backfill_run.run(cfg, _parse_dt(start), _parse_dt(end), symbols_path=symbols_file)
 
 
 @app.command("run-once")
